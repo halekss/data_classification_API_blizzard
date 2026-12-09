@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react';
 import { dataUrl } from '@/lib/dataUrls';
 import { CLASS_COLORS } from '@/lib/wow-constants';
-import type { BuildsWowhead } from '@/types/metiers';
+import type { BuildsDelves, BuildsWowhead } from '@/types/metiers';
 
 type Status = 'loading' | 'ok' | 'error';
 
+/** ".../guide/classes/mage/fire/talent-builds-pve-dps" → "mage/fire" */
+function specSlug(buildUrl: string): string | null {
+  return buildUrl.match(/\/classes\/([^/]+\/[^/]+)\//)?.[1] ?? null;
+}
+
 export function BuildsPage() {
   const [builds, setBuilds] = useState<BuildsWowhead>({});
+  const [delves, setDelves] = useState<BuildsDelves>({});
   const [status, setStatus] = useState<Status>('loading');
+
+  useEffect(() => {
+    // Facultatif : sans ce fichier, la page s'affiche simplement sans bouton Delves
+    fetch(dataUrl('builds_delves.json'))
+      .then((res) => (res.ok ? (res.json() as Promise<BuildsDelves>) : {}))
+      .then(setDelves)
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch(dataUrl('builds_wowhead.json'))
@@ -45,7 +59,10 @@ export function BuildsPage() {
               {cl}
             </h2>
             <div className="space-y-3">
-              {builds[cl].map((entry) => (
+              {builds[cl].map((entry) => {
+                const slug = specSlug(entry.build);
+                const delvesUrl = slug ? delves[slug] : undefined;
+                return (
                 <div
                   key={entry.spe}
                   className="flex flex-wrap items-center justify-between gap-4 border border-border rounded p-4"
@@ -76,9 +93,20 @@ export function BuildsPage() {
                     >
                       Stats
                     </a>
+                    {delvesUrl && (
+                      <a
+                        className="text-sm border border-gold text-gold rounded px-4 py-2 hover:bg-gold/10 transition-colors"
+                        href={delvesUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Delves
+                      </a>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         );
