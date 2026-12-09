@@ -1,0 +1,45 @@
+name: WoW Delves Monitor
+
+on:
+  schedule:
+    - cron: '12 9 * * *'
+  workflow_dispatch: # Permet de le lancer manuellement
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Pour pousser data/builds_delves.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: scripts/wowhead
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Run script
+        working-directory: scripts/wowhead
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python scrapwowhead.py
+
+      # [skip ci] : le dashboard lit ce JSON sur raw.githubusercontent, pas besoin de redéployer
+      - name: Commit and push changes
+        run: |
+          git config --local user.name 'GitHub Action'
+          git config --local user.email 'action@github.com'
+          git add data/builds_delves.json
+          git diff --staged --quiet && exit 0
+          git commit -m "Mise à jour automatique des builds Delves [skip ci]"
+          git pull --rebase
+          git push

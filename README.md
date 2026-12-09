@@ -19,6 +19,8 @@ La source de données est l'API Battle.net de Blizzard. Les entités collectées
 
 **Collecte** — Le script `requetage_one.py` s'authentifie auprès de l'API via un flux OAuth2 client credentials, puis interroge les endpoints de profil pour plusieurs entités. Pour chaque entité, il extrait : un identifiant textuel, des attributs catégoriels (classe, race) et des attributs numériques (niveau, score d'équipement, deux métiers primaires). Les réponses sont normalisées et traduites en français.
 
+**Suivi des builds Delves** — Le script `scripts/wowhead/scrapwowhead.py` ouvre chaque jour (9h12) le guide Wowhead des 40 spécialisations avec Playwright, relève le lien du build « Gouffres » et l'enregistre dans `data/builds_delves.json`. Chaque changement est signalé sur Discord via un webhook (secret `DISCORD_WEBHOOK`). La page Builds du dashboard affiche ce lien dans un bouton « Delves ».
+
 **Traitement** — Les données brutes sont nettoyées, triées (par niveau décroissant puis par score d'équipement décroissant) et exportées en CSV encodé UTF-8.
 
 **Automatisation** — Un workflow GitHub Actions déclenche le pipeline tous les jours à 23h47. Le CSV résultant est committé directement sur le dépôt via le token Actions.
@@ -31,6 +33,7 @@ La source de données est l'API Battle.net de Blizzard. Les entités collectées
 ├── .github/
 │   └── workflows/
 │       ├── main.yml           # Pipeline CI/CD — collecte et commit quotidiens
+│       ├── delves.yml         # Suivi quotidien des builds Delves (Wowhead → Discord)
 │       └── deploy.yml         # Build + déploiement du dashboard sur GitHub Pages
 ├── dags/
 │   └── wow_export_dag.py     # DAG Airflow (orchestration locale alternative)
@@ -39,10 +42,12 @@ La source de données est l'API Battle.net de Blizzard. Les entités collectées
 │   ├── mon_dataset_wow.csv    # Dataset généré automatiquement
 │   ├── metiers_reference.json # Équipements métiers + bonus raciaux (référence statique)
 │   ├── metiers_assignations.json # Crafteurs désignés + pickeurs inactifs (hors saison)
-│   └── builds_wowhead.json    # Liens Wowhead par classe + spécialisation
+│   ├── builds_wowhead.json    # Liens Wowhead par classe + spécialisation
+│   └── builds_delves.json     # Build Delves du jour par spécialisation (généré)
 ├── scripts/
 │   ├── config.py             # Paramètres, credentials via variables d'environnement
-│   └── requetage_one.py      # Script de collecte et traitement
+│   ├── requetage_one.py      # Script de collecte et traitement
+│   └── wowhead/              # Scraper des builds Delves (Playwright) + son test
 ├── docker-compose.yaml       # Stack Airflow locale
 └── index.html                 # Entrée Vite
 ```

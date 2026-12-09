@@ -22,3 +22,6 @@ export interface BuildEntry {
 }
 
 export type BuildsWowhead = Record<string, BuildEntry[]>;
+
+/** Slug Wowhead ("mage/fire") → lien talent-calc du build Delves du jour. */
+export type BuildsDelves = Record<string, string>;
