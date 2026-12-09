@@ -10,7 +10,7 @@ env:
 
 jobs:
   scrape:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.60 ne gère pas Chromium sur ubuntu-latest (26.04)
     permissions:
       contents: write # Pour pousser data/builds_delves.json
     steps:
